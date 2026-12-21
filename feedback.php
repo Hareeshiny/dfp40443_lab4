@@ -2,57 +2,109 @@
 <?php
 require_once __DIR__ . '/security.php';
 
-$errors = [];
-$success = false;
-$name = trim((string) filter_input(INPUT_POST, 'name'));
-$email = trim((string) filter_input(INPUT_POST, 'email'));
-$rating = filter_input(INPUT_POST, 'rating', FILTER_VALIDATE_INT, [
-    'options' => ['min_range' => 1, 'max_range' => 5],
+$errorList = [];
+$isSuccess = false;
+
+$studentName = trim((string) filter_input(INPUT_POST, 'name'));
+$studentEmail = trim((string) filter_input(INPUT_POST, 'email'));
+
+$studentRating = filter_input(INPUT_POST, 'rating', FILTER_VALIDATE_INT, [
+    'options' => [
+        'min_range' => 1,
+        'max_range' => 5
+    ]
 ]);
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    if (!isValidToken((string) filter_input(INPUT_POST, 'token'))) {
+
+    $submittedToken = (string) filter_input(INPUT_POST, 'token');
+
+    if (!isValidToken($submittedToken)) {
         http_response_code(403);
-        exit('Permintaan tidak sah.');
+        exit('Permintaan tidak dibenarkan.');
     }
-    if ($name === '' || mb_strlen($name) > 50) {
-        $errors[] = 'Isi nama (tidak melebihi 50 aksara).';
+
+    if (empty($studentName) || mb_strlen($studentName) > 50) {
+        $errorList[] = 'Isi nama (tidak melebihi 50 aksara).';
     }
-    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-    $errors[] = 'Masukkan alamat e-mel yang sah.';
-    } 
-    if (!is_int($rating)) {
-        $errors[] = 'Beri penilaian dari 1 hingga 5.';
+
+    if (!filter_var($studentEmail, FILTER_VALIDATE_EMAIL)) {
+        $errorList[] = 'Masukkan alamat e-mel yang sah.';
     }
-    if (!isCorrectCaptcha(trim((string) filter_input(INPUT_POST, 'captcha')))) {
-        $errors[] = 'Jawapan CAPTCHA salah.';
+
+    if ($studentRating === false || $studentRating === null) {
+        $errorList[] = 'Beri penilaian dari 1 hingga 5.';
     }
-    $success = $errors === [];
+
+    $captchaInput = trim((string) filter_input(INPUT_POST, 'captcha'));
+
+    if (!isCorrectCaptcha($captchaInput)) {
+        $errorList[] = 'Jawapan CAPTCHA salah.';
+    }
+
+    $isSuccess = count($errorList) === 0;
 }
 ?>
+
 <!DOCTYPE html>
 <html lang="ms">
 <head>
     <meta charset="UTF-8">
-    <title>Maklum Balas</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Borang Maklum Balas</title>
 </head>
+
 <body>
+
 <h1>Maklum Balas Kursus</h1>
-<?php if ($success): ?>
-    <p>Terima kasih, <?= escape($name) ?>. Penilaian anda: <?= $rating ?>.</p>
+
+<?php if ($isSuccess): ?>
+
+    <p>Terima kasih, <?= escape($studentName) ?>.</p>
+    <p>Penilaian anda: <?= $studentRating ?>.</p>
+
 <?php else: ?>
-    <?php foreach ($errors as $error): ?>
-    <p style="color: red"><?= escape($error) ?></p>
+
+    <?php foreach ($errorList as $message): ?>
+        <p style="color: red;">
+            <?= escape($message) ?>
+        </p>
     <?php endforeach; ?>
-    <form method="post">
-        <input type="hidden" name="token" value="<?= csrfToken() ?>">
-        <p>Nama: <input name="name" value="<?= escape($name) ?>"></p>
-        <p>E-mel: <input name="email" value="<?= escape($email) ?>"></p>
-        <p>Penilaian (1–5):
-           <input name="rating" value="<?= escape((string) $rating) ?>"></p>
-        <p>Berapakah <?= newCaptcha() ?>? <input name="captcha"></p>
+
+    <form action="" method="post">
+
+        <input type="hidden" name="token"
+               value="<?= csrfToken() ?>">
+
+        <p>
+            Nama:
+            <input type="text" name="name"
+                   value="<?= escape($studentName) ?>">
+        </p>
+
+        <p>
+            E-mel:
+            <input type="email" name="email"
+                   value="<?= escape($studentEmail) ?>">
+        </p>
+
+        <p>
+            Penilaian (1–5):
+            <input type="number" name="rating"
+                   min="1" max="5"
+                   value="<?= escape((string) $studentRating) ?>">
+        </p>
+
+        <p>
+            Berapakah <?= newCaptcha() ?>?
+            <input type="text" name="captcha">
+        </p>
+
         <button type="submit">Hantar</button>
+
     </form>
+
 <?php endif; ?>
+
 </body>
 </html>
