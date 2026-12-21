@@ -1,49 +1,38 @@
 
 <?php
-
 session_start();
 
-// Menukarkan teks kepada format yang selamat
-function escape(string $value): string
+/** Papar teks dengan selamat | Display text safely */
+function escape(string $text): string
 {
-    return htmlspecialchars($value, ENT_QUOTES, 'UTF-8');
+    return htmlspecialchars($text, ENT_QUOTES, 'UTF-8');
 }
 
-// Menghasilkan token keselamatan
+/** Satu token rawak bagi setiap sesi | One random token for each session */
 function csrfToken(): string
 {
-    if (!isset($_SESSION['csrfToken'])) {
-        $_SESSION['csrfToken'] = bin2hex(random_bytes(32));
-    }
-
+    $_SESSION['csrfToken'] ??= bin2hex(random_bytes(32));
     return $_SESSION['csrfToken'];
 }
 
-// Memeriksa token yang dihantar
-function isValidToken(string $value): bool
+function isValidToken(string $token): bool
 {
-    return hash_equals(csrfToken(), $value);
+    return hash_equals(csrfToken(), $token);
 }
 
-// Menghasilkan soalan CAPTCHA secara rawak
+/** Soalan CAPTCHA baharu | A new CAPTCHA question */
 function newCaptcha(): string
 {
-    $numberOne = random_int(1, 9);
-    $numberTwo = random_int(1, 9);
-
-    $_SESSION['captchaAnswer'] = $numberOne + $numberTwo;
-
-    return $numberOne . ' + ' . $numberTwo;
+    $first = random_int(1, 9);
+    $second = random_int(1, 9);
+    $_SESSION['captchaAnswer'] = $first + $second;
+    return "$first + $second";
 }
 
-// Menyemak jawapan CAPTCHA
-function isCorrectCaptcha(string $input): bool
+/** Setiap soalan digunakan sekali sahaja | Each question is used only once */
+function isCorrectCaptcha(string $answer): bool
 {
-    $answer = $_SESSION['captchaAnswer'] ?? null;
-
+    $correct = $_SESSION['captchaAnswer'] ?? null;
     unset($_SESSION['captchaAnswer']);
-
-    return $answer !== null && $input === (string) $answer;
+    return $correct !== null && $answer === (string) $correct;
 }
-
-?>

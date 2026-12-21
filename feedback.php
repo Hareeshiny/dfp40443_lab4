@@ -2,97 +2,103 @@
 <?php
 require_once __DIR__ . '/security.php';
 
-$errorList = [];
-$isSuccess = false;
+$errors = [];
+$success = false;
 
-$studentName = trim((string) filter_input(INPUT_POST, 'name'));
-$studentEmail = trim((string) filter_input(INPUT_POST, 'email'));
+$name = trim((string) filter_input(INPUT_POST, 'name'));
+$email = trim((string) filter_input(INPUT_POST, 'email'));
+$phone = trim((string) filter_input(INPUT_POST, 'phone'));
 
-$studentRating = filter_input(INPUT_POST, 'rating', FILTER_VALIDATE_INT, [
-    'options' => [
-        'min_range' => 1,
-        'max_range' => 5
-    ]
+$rating = filter_input(INPUT_POST, 'rating', FILTER_VALIDATE_INT, [
+    'options' => ['min_range' => 1, 'max_range' => 5],
 ]);
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
-    $submittedToken = (string) filter_input(INPUT_POST, 'token');
-
-    if (!isValidToken($submittedToken)) {
+    if (!isValidToken((string) filter_input(INPUT_POST, 'token'))) {
         http_response_code(403);
-        exit('Permintaan tidak dibenarkan.');
+        exit('Permintaan tidak sah.');
     }
 
-    if (empty($studentName) || mb_strlen($studentName) > 50) {
-        $errorList[] = 'Isi nama (tidak melebihi 50 aksara).';
+    if ($name === '' || mb_strlen($name) > 50) {
+        $errors[] = 'Isi nama (tidak melebihi 50 aksara).';
     }
 
-    if (!filter_var($studentEmail, FILTER_VALIDATE_EMAIL)) {
-        $errorList[] = 'Masukkan alamat e-mel yang sah.';
+    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        $errors[] = 'Masukkan alamat e-mel yang sah.';
     }
 
-    if ($studentRating === false || $studentRating === null) {
-        $errorList[] = 'Beri penilaian dari 1 hingga 5.';
+    if ($phone === '' || !preg_match('/^[0-9]{10,11}$/', $phone)) {
+        $errors[] = 'Masukkan nombor telefon yang sah (10 hingga 11 digit).';
     }
 
-    $captchaInput = trim((string) filter_input(INPUT_POST, 'captcha'));
-
-    if (!isCorrectCaptcha($captchaInput)) {
-        $errorList[] = 'Jawapan CAPTCHA salah.';
+    if (!is_int($rating)) {
+        $errors[] = 'Beri penilaian dari 1 hingga 5.';
     }
 
-    $isSuccess = count($errorList) === 0;
+    if (!isCorrectCaptcha(trim((string) filter_input(INPUT_POST, 'captcha')))) {
+        $errors[] = 'Jawapan CAPTCHA salah.';
+    }
+
+    $success = $errors === [];
 }
 ?>
 
 <!DOCTYPE html>
 <html lang="ms">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Borang Maklum Balas</title>
+    <title>Maklum Balas</title>
 </head>
 
 <body>
 
 <h1>Maklum Balas Kursus</h1>
 
-<?php if ($isSuccess): ?>
+<?php if ($success): ?>
 
-    <p>Terima kasih, <?= escape($studentName) ?>.</p>
-    <p>Penilaian anda: <?= $studentRating ?>.</p>
+    <p>Terima kasih, <?= escape($name) ?>.</p>
+    <p>E-mel: <?= escape($email) ?></p>
+    <p>Nombor Telefon: <?= escape($phone) ?></p>
+    <p>Penilaian anda: <?= $rating ?>.</p>
 
 <?php else: ?>
 
-    <?php foreach ($errorList as $message): ?>
-        <p style="color: red;">
-            <?= escape($message) ?>
+    <?php foreach ($errors as $error): ?>
+        <p style="color: red">
+            <?= escape($error) ?>
         </p>
     <?php endforeach; ?>
 
-    <form action="" method="post">
+    <form method="post">
 
-        <input type="hidden" name="token"
-               value="<?= csrfToken() ?>">
+        <input type="hidden" name="token" value="<?= csrfToken() ?>">
 
         <p>
             Nama:
             <input type="text" name="name"
-                   value="<?= escape($studentName) ?>">
+                   value="<?= escape($name) ?>">
         </p>
 
         <p>
             E-mel:
             <input type="email" name="email"
-                   value="<?= escape($studentEmail) ?>">
+                   value="<?= escape($email) ?>">
+        </p>
+
+        <p>
+            Nombor Telefon:
+            <input type="text" name="phone"
+                   value="<?= escape($phone) ?>">
         </p>
 
         <p>
             Penilaian (1–5):
             <input type="number" name="rating"
                    min="1" max="5"
-                   value="<?= escape((string) $studentRating) ?>">
+                   value="<?= escape((string) $rating) ?>">
         </p>
 
         <p>
