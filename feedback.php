@@ -8,39 +8,49 @@ $success = false;
 $name = trim((string) filter_input(INPUT_POST, 'name'));
 $email = trim((string) filter_input(INPUT_POST, 'email'));
 $phone = trim((string) filter_input(INPUT_POST, 'phone'));
+$ratingInput = trim((string) filter_input(INPUT_POST, 'rating'));
 
-$rating = filter_input(INPUT_POST, 'rating', FILTER_VALIDATE_INT, [
-    'options' => ['min_range' => 1, 'max_range' => 5],
+$rating = filter_var($ratingInput, FILTER_VALIDATE_INT, [
+    'options' => [
+        'min_range' => 1,
+        'max_range' => 5
+    ]
 ]);
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
+    // Check CSRF token
     if (!isValidToken((string) filter_input(INPUT_POST, 'token'))) {
         http_response_code(403);
         exit('Permintaan tidak sah.');
     }
 
+    // Check name
     if ($name === '' || mb_strlen($name) > 50) {
         $errors[] = 'Isi nama (tidak melebihi 50 aksara).';
     }
 
+    // Check email
     if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
         $errors[] = 'Masukkan alamat e-mel yang sah.';
     }
 
+    // Check phone number
     if ($phone === '' || !preg_match('/^[0-9]{10,11}$/', $phone)) {
         $errors[] = 'Masukkan nombor telefon yang sah (10 hingga 11 digit).';
     }
 
-    if (!is_int($rating)) {
+    // Check rating
+    if ($rating === false) {
         $errors[] = 'Beri penilaian dari 1 hingga 5.';
     }
 
+    // Check CAPTCHA
     if (!isCorrectCaptcha(trim((string) filter_input(INPUT_POST, 'captcha')))) {
         $errors[] = 'Jawapan CAPTCHA salah.';
     }
 
-    $success = $errors === [];
+    $success = empty($errors);
 }
 ?>
 
@@ -67,7 +77,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <?php else: ?>
 
     <?php foreach ($errors as $error): ?>
-        <p style="color: red">
+        <p style="color: red;">
             <?= escape($error) ?>
         </p>
     <?php endforeach; ?>
@@ -84,7 +94,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         <p>
             E-mel:
-            <input type="email" name="email"
+            <input type="text" name="email"
                    value="<?= escape($email) ?>">
         </p>
 
@@ -96,9 +106,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         <p>
             Penilaian (1–5):
-            <input type="number" name="rating"
-                   min="1" max="5"
-                   value="<?= escape((string) $rating) ?>">
+            <input type="text" name="rating"
+                   value="<?= escape($ratingInput) ?>">
         </p>
 
         <p>
